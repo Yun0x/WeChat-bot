@@ -1,0 +1,60 @@
+server:
+  port: 8080
+
+spring:
+  datasource:
+    url: jdbc:mysql://localhost:3306/wechat_bot?useUnicode=true&characterEncoding=utf8&useSSL=false&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true
+    username: 11111
+    password: 11111
+    driver-class-name: com.mysql.cj.jdbc.Driver
+
+  redis:localhost
+    port: 6379
+    database: 3
+    password: 11111
+    timeout: 5000ms
+    lettuce:
+      pool:
+        max-active: 8
+        max-idle: 8
+        min-idle: 1
+        max-wait: 3000ms
+
+deepseek:
+  api-key: "key"
+  base-url: "https://api.deepseek.com"
+  chat-path: "/chat/completions"
+  default-model: "deepseek-v4-flash"
+  timeout-ms: 60000
+  long-timeout-ms: 600000
+  models:
+    deepseek-v4-flash:
+      model: "deepseek-v4-flash"
+      label: "DeepSeek V4 Flash"
+      max-tokens: 800
+      temperature: 0.75
+    deepseek-v4-pro:
+      model: "deepseek-v4-pro"
+      label: "DeepSeek V4 Pro"
+      max-tokens: 1200
+      temperature: 0.70
+    deepseek-file-gen:
+      model: "deepseek-v4-pro"
+      label: "DeepSeek V4 Pro (文件生成)"
+      max-tokens: 8192
+      temperature: 0.70
+
+admin:
+  init-username: 11111
+  init-password: 11111
+
+mybatis:
+  mapper-locations: classpath*:mapper/**/*.xml
+  configuration:
+    map-underscore-to-camel-case: true
+
+bot:
+  files:
+    workspace: "./data/bot-files"
+    max-file-size-mb: 20
+    allowed-extensions: "txt,md,log,json,csv,html,xml,pdf,docx,xlsx,png,jpg,jpeg,webp,gif"

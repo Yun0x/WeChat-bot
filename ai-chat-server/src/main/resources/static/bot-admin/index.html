@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>微信机器人配置中心</title>
+  <link rel="stylesheet" href="./admin.css?v=20260621-anti-template">
+</head>
+<body>
+  <div id="toastWrap" class="toast-wrap" aria-live="polite"></div>
+  <div id="globalLoading" class="global-loading hidden">处理中...</div>
+
+  <section id="loginPanel" class="login-shell">
+    <div class="login-card">
+      <div class="login-brand">
+        <div class="brand-mark">AI</div>
+        <div>
+          <h1>微信机器人配置中心</h1>
+          <p>群聊、私聊、人设、身份、媒体与实时记录</p>
+        </div>
+      </div>
+      <label class="field">
+        <span>用户名</span>
+        <input id="username" autocomplete="username" placeholder="后台账号">
+      </label>
+      <label class="field">
+        <span>密码</span>
+        <input id="password" type="password" autocomplete="current-password" placeholder="后台密码">
+      </label>
+      <p id="loginMsg" class="form-error hidden"></p>
+      <button id="loginBtn" class="button primary full" type="button">登录</button>
+    </div>
+  </section>
+
+  <section id="appPanel" class="app-shell hidden">
+    <aside class="sidebar">
+      <div class="sidebar-brand">
+        <div class="brand-mark">AI</div>
+        <div>
+          <strong>Bot Center</strong>
+          <span>配置工作台</span>
+        </div>
+      </div>
+      <nav id="sideNav" class="side-nav"></nav>
+    </aside>
+
+    <main class="workspace">
+      <header class="topbar">
+        <div>
+          <h1 id="pageTitle">首页仪表盘</h1>
+          <p id="pageDesc">配置版本、身份状态和今日消息概览</p>
+        </div>
+        <div class="topbar-actions">
+          <span id="versionBadge" class="version-badge">version -</span>
+          <button id="reloadBtn" class="button secondary" type="button">重载配置</button>
+          <button id="logoutBtn" class="button danger" type="button">退出</button>
+        </div>
+      </header>
+
+      <section id="content" class="content"></section>
+    </main>
+  </section>
+
+  <script src="./admin.js?v=20260621-anti-template"></script>
+</body>
+</html>

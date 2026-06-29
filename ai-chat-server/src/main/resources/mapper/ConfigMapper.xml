@@ -1,0 +1,299 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.yuno.aichat.mapper.ConfigMapper">
+
+    <!-- ==================== Version ==================== -->
+    <select id="selectVersionNo" resultType="java.lang.Long">
+        SELECT version_no FROM bot_config_version WHERE id = 1
+    </select>
+
+    <insert id="insertVersion">
+        INSERT INTO bot_config_version (id, version_no, last_change_type, last_change_desc)
+        VALUES (1, 1, #{type}, #{desc})
+    </insert>
+
+    <update id="incrementVersion">
+        UPDATE bot_config_version
+        SET version_no = version_no + 1,
+            last_change_type = #{type},
+            last_change_desc = #{desc}
+        WHERE id = 1
+    </update>
+
+    <!-- ==================== Global Config ==================== -->
+    <select id="loadGlobalValues" resultType="java.util.HashMap">
+        SELECT config_key, config_value FROM bot_global_config WHERE enabled = 1
+    </select>
+
+    <select id="selectGlobalByKey" resultType="java.util.HashMap">
+        SELECT * FROM bot_global_config WHERE config_key = #{configKey}
+    </select>
+
+    <insert id="insertGlobal">
+        INSERT INTO bot_global_config (config_key, config_value, value_type, description, enabled)
+        VALUES (#{configKey}, #{configValue}, #{valueType}, #{description}, 1)
+    </insert>
+
+    <update id="updateGlobal">
+        UPDATE bot_global_config
+        SET config_value = #{configValue},
+            value_type = #{valueType},
+            description = #{description},
+            enabled = 1
+        WHERE config_key = #{configKey}
+    </update>
+
+    <!-- ==================== Persona ==================== -->
+    <resultMap id="PersonaRecordMap" type="com.yuno.aichat.domain.PersonaRecord">
+        <id column="id" property="id"/>
+        <result column="persona_code" property="personaCode"/>
+        <result column="persona_name" property="personaName"/>
+        <result column="persona_type" property="personaType"/>
+        <result column="persona_scope" property="personaScope"/>
+        <result column="target_id" property="targetId"/>
+        <result column="target_name" property="targetName"/>
+        <result column="content" property="content"/>
+        <result column="enabled" property="enabled"/>
+        <result column="priority" property="priority"/>
+    </resultMap>
+
+    <select id="loadPersonas" resultMap="PersonaRecordMap">
+        SELECT * FROM bot_persona WHERE enabled = 1 ORDER BY priority ASC, id ASC
+    </select>
+
+    <select id="listPersonas" resultMap="PersonaRecordMap">
+        SELECT * FROM bot_persona ORDER BY enabled DESC, priority ASC, id ASC
+    </select>
+
+    <select id="selectPersonaByScopeTarget" resultMap="PersonaRecordMap">
+        SELECT * FROM bot_persona
+        WHERE persona_scope = #{scope}
+        <if test="targetId != null">AND target_id = #{targetId}</if>
+        <if test="targetId == null">AND target_id IS NULL</if>
+        AND enabled = 1
+        ORDER BY priority ASC, id ASC
+        LIMIT 1
+    </select>
+
+    <select id="selectPersonaById" resultMap="PersonaRecordMap">
+        SELECT * FROM bot_persona WHERE id = #{id}
+    </select>
+
+    <insert id="insertPersona" parameterType="com.yuno.aichat.domain.PersonaRecord">
+        INSERT INTO bot_persona (persona_code, persona_name, persona_type, persona_scope, target_id, target_name, content, enabled, priority)
+        VALUES (#{personaCode}, #{personaName}, #{personaType}, #{personaScope}, #{targetId}, #{targetName}, #{content}, #{enabled}, #{priority})
+    </insert>
+
+    <update id="updatePersona" parameterType="com.yuno.aichat.domain.PersonaRecord">
+        UPDATE bot_persona
+        SET persona_code = #{personaCode},
+            persona_name = #{personaName},
+            persona_type = #{personaType},
+            persona_scope = #{personaScope},
+            target_id = #{targetId},
+            target_name = #{targetName},
+            content = #{content},
+            enabled = #{enabled},
+            priority = #{priority}
+        WHERE id = #{id}
+    </update>
+
+    <update id="disablePersonaById">
+        UPDATE bot_persona SET enabled = 0 WHERE id = #{id}
+    </update>
+
+    <update id="disablePersonaByCode">
+        UPDATE bot_persona SET enabled = 0 WHERE persona_code = #{personaCode}
+    </update>
+
+    <!-- ==================== Contact ==================== -->
+    <resultMap id="ContactConfigMap" type="com.yuno.aichat.domain.ContactConfig">
+        <id column="id" property="id"/>
+        <result column="contact_name" property="contactName"/>
+        <result column="alias_name" property="aliasName"/>
+        <result column="contact_key" property="contactKey"/>
+        <result column="last_seen_contact_id" property="lastSeenWxId"/>
+        <result column="enabled" property="enabled"/>
+        <result column="ai_enabled" property="aiEnabled"/>
+        <result column="context_limit" property="contextLimit"/>
+        <result column="summary_enabled" property="summaryEnabled"/>
+        <result column="sticker_enabled" property="stickerEnabled"/>
+    </resultMap>
+
+    <select id="loadContacts" resultMap="ContactConfigMap">
+        SELECT * FROM bot_contact ORDER BY enabled DESC, id ASC
+    </select>
+
+    <select id="selectContactByKey" resultMap="ContactConfigMap">
+        SELECT * FROM bot_contact WHERE contact_key = #{contactKey}
+    </select>
+
+    <insert id="insertContact" parameterType="com.yuno.aichat.domain.ContactConfig">
+        INSERT INTO bot_contact (contact_name, contact_key, alias_name, last_seen_contact_id, enabled, ai_enabled, context_limit, summary_enabled, sticker_enabled)
+        VALUES (#{contactName}, #{contactKey}, #{aliasName}, #{lastSeenWxId}, #{enabled}, #{aiEnabled}, #{contextLimit}, #{summaryEnabled}, #{stickerEnabled})
+    </insert>
+
+    <update id="updateContact" parameterType="com.yuno.aichat.domain.ContactConfig">
+        UPDATE bot_contact
+        SET contact_name = #{contactName},
+            alias_name = #{aliasName},
+            last_seen_contact_id = #{lastSeenWxId},
+            enabled = #{enabled},
+            ai_enabled = #{aiEnabled},
+            context_limit = #{contextLimit},
+            summary_enabled = #{summaryEnabled},
+            sticker_enabled = #{stickerEnabled}
+        WHERE contact_key = #{contactKey}
+    </update>
+
+    <!-- ==================== Room ==================== -->
+    <resultMap id="RoomConfigMap" type="com.yuno.aichat.domain.RoomConfig">
+        <id column="id" property="id"/>
+        <result column="room_name" property="roomName"/>
+        <result column="room_key" property="roomKey"/>
+        <result column="alias_names" property="aliasNames"/>
+        <result column="last_seen_room_id" property="lastSeenRoomId"/>
+        <result column="enabled" property="enabled"/>
+        <result column="ai_enabled" property="aiEnabled"/>
+        <result column="reply_policy" property="replyPolicy"/>
+        <result column="allow_no_mention" property="allowNoMention"/>
+        <result column="cooldown_seconds" property="cooldownSeconds"/>
+        <result column="member_cooldown_seconds" property="memberCooldownSeconds"/>
+        <result column="max_reply_per_hour" property="maxReplyPerHour"/>
+        <result column="reply_probability" property="replyProbability"/>
+        <result column="context_limit" property="contextLimit"/>
+        <result column="member_context_limit" property="memberContextLimit"/>
+        <result column="summary_enabled" property="summaryEnabled"/>
+        <result column="sticker_enabled" property="stickerEnabled"/>
+    </resultMap>
+
+    <select id="loadRooms" resultMap="RoomConfigMap">
+        SELECT * FROM bot_room ORDER BY enabled DESC, id ASC
+    </select>
+
+    <select id="selectRoomByKey" resultMap="RoomConfigMap">
+        SELECT * FROM bot_room WHERE room_key = #{roomKey}
+    </select>
+
+    <insert id="insertRoom" parameterType="com.yuno.aichat.domain.RoomConfig">
+        INSERT INTO bot_room (room_name, room_key, alias_names, last_seen_room_id, enabled, ai_enabled,
+            reply_policy, allow_no_mention, cooldown_seconds, member_cooldown_seconds,
+            max_reply_per_hour, reply_probability, context_limit, member_context_limit, summary_enabled, sticker_enabled)
+        VALUES (#{roomName}, #{roomKey}, #{aliasNames}, #{lastSeenRoomId}, #{enabled}, #{aiEnabled},
+            #{replyPolicy}, #{allowNoMention}, #{cooldownSeconds}, #{memberCooldownSeconds},
+            #{maxReplyPerHour}, #{replyProbability}, #{contextLimit}, #{memberContextLimit}, #{summaryEnabled}, #{stickerEnabled})
+    </insert>
+
+    <update id="updateRoom" parameterType="com.yuno.aichat.domain.RoomConfig">
+        UPDATE bot_room
+        SET room_name = #{roomName},
+            alias_names = #{aliasNames},
+            last_seen_room_id = #{lastSeenRoomId},
+            enabled = #{enabled},
+            ai_enabled = #{aiEnabled},
+            reply_policy = #{replyPolicy},
+            allow_no_mention = #{allowNoMention},
+            cooldown_seconds = #{cooldownSeconds},
+            member_cooldown_seconds = #{memberCooldownSeconds},
+            max_reply_per_hour = #{maxReplyPerHour},
+            reply_probability = #{replyProbability},
+            context_limit = #{contextLimit},
+            member_context_limit = #{memberContextLimit},
+            summary_enabled = #{summaryEnabled},
+            sticker_enabled = #{stickerEnabled}
+        WHERE room_key = #{roomKey}
+    </update>
+
+    <!-- ==================== Media Asset ==================== -->
+    <resultMap id="MediaAssetMap" type="com.yuno.aichat.domain.MediaAsset">
+        <id column="id" property="id"/>
+        <result column="asset_key" property="assetKey"/>
+        <result column="asset_type" property="assetType"/>
+        <result column="label" property="label"/>
+        <result column="file_path" property="filePath"/>
+        <result column="trigger_words" property="triggerWords"/>
+        <result column="enabled" property="enabled"/>
+        <result column="weight" property="weight"/>
+    </resultMap>
+
+    <select id="loadMediaAssets" resultMap="MediaAssetMap">
+        SELECT * FROM bot_media_asset WHERE enabled = 1 ORDER BY weight DESC, id ASC
+    </select>
+
+    <select id="listMediaAssets" resultMap="MediaAssetMap">
+        SELECT * FROM bot_media_asset ORDER BY asset_type ASC, enabled DESC, weight DESC, id ASC
+    </select>
+
+    <insert id="insertMediaAsset" parameterType="com.yuno.aichat.domain.MediaAsset">
+        INSERT INTO bot_media_asset (asset_key, asset_type, label, file_path, trigger_words, enabled, weight)
+        VALUES (#{assetKey}, #{assetType}, #{label}, #{filePath}, #{triggerWords}, #{enabled}, #{weight})
+    </insert>
+
+    <update id="updateMediaAsset" parameterType="com.yuno.aichat.domain.MediaAsset">
+        UPDATE bot_media_asset
+        SET asset_type = #{assetType},
+            label = #{label},
+            file_path = #{filePath},
+            trigger_words = #{triggerWords},
+            enabled = #{enabled},
+            weight = #{weight}
+        WHERE asset_key = #{assetKey}
+    </update>
+
+    <update id="disableMediaAsset">
+        UPDATE bot_media_asset SET enabled = 0 WHERE asset_key = #{assetKey}
+    </update>
+
+    <!-- ==================== Options ==================== -->
+    <select id="roomOptions" resultType="java.util.HashMap">
+        SELECT id AS value, room_name AS label, room_key AS stableKey FROM bot_room ORDER BY room_name ASC
+    </select>
+
+    <select id="contactOptions" resultType="java.util.HashMap">
+        SELECT id AS value, contact_name AS label, contact_key AS stableKey FROM bot_contact ORDER BY contact_name ASC
+    </select>
+
+    <select id="identityOptions" resultType="java.util.HashMap">
+        SELECT id AS value, CONCAT(IFNULL(room_name, '私聊'), ' / ', display_name) AS label,
+               identity_type AS identityType, unresolved
+        FROM bot_identity ORDER BY unresolved DESC, last_seen_time DESC LIMIT 500
+    </select>
+
+    <select id="personaOptions" resultType="java.util.HashMap">
+        SELECT id AS value, persona_name AS label, persona_type AS personaType,
+               persona_scope AS personaScope, target_name AS targetName
+        FROM bot_persona WHERE enabled = 1 ORDER BY persona_type ASC, priority ASC, id ASC
+    </select>
+
+    <!-- ==================== Dashboard ==================== -->
+    <select id="dashboard" resultType="java.util.HashMap">
+        SELECT
+            (SELECT version_no FROM bot_config_version WHERE id = 1) AS configVersion,
+            (SELECT COUNT(*) FROM bot_room) AS roomCount,
+            (SELECT COUNT(*) FROM bot_contact) AS contactCount,
+            (SELECT COUNT(*) FROM bot_identity) AS identityCount,
+            (SELECT COUNT(*) FROM bot_identity WHERE unresolved = 1) AS unknownIdentityCount,
+            (SELECT COUNT(*) FROM bot_persona WHERE enabled = 1) AS personaCount,
+            (SELECT COUNT(*) FROM bot_message WHERE create_time >= CURDATE()) AS todayMessageCount
+    </select>
+
+    <!-- ==================== Room Member (read from bot_identity) ==================== -->
+    <resultMap id="RoomMemberConfigMap" type="com.yuno.aichat.domain.RoomMemberConfig">
+        <id column="id" property="id"/>
+        <result column="room_name" property="roomName"/>
+        <result column="display_name" property="memberDisplayName"/>
+        <result column="alias_name" property="memberAliasName"/>
+        <result column="identity_key" property="stableKey"/>
+        <result column="last_seen_wx_id" property="lastSeenMemberId"/>
+    </resultMap>
+
+    <select id="loadRoomMembers" resultMap="RoomMemberConfigMap">
+        SELECT * FROM bot_identity WHERE identity_type = 'ROOM_MEMBER'
+        ORDER BY unresolved DESC, last_seen_time DESC LIMIT 1000
+    </select>
+
+    <select id="selectRoomMemberByKey" resultMap="RoomMemberConfigMap">
+        SELECT * FROM bot_identity WHERE identity_key = #{identityKey}
+    </select>
+
+</mapper>

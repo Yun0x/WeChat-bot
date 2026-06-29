@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>test.html</title>
+<style>
+body { font-family: -apple-system, BlinkMacSystemFont, "Microsoft YaHei", sans-serif; line-height: 1.7; padding: 32px; max-width: 800px; margin: 0 auto; }
+</style>
+</head>
+<body>
+&lt;div style="max-width: 600px; margin: 50px auto; padding: 30px; background: #f9fafb; border-radius: 12px; font-family: system-ui, sans-serif; text-align: center;"&gt;<br>
+  &lt;h2 style="color: #1f2937; margin-bottom: 12px;"&gt;✅ 测试页面&lt;/h2&gt;<br>
+  &lt;p style="color: #6b7280; font-size: 16px; line-height: 1.6;"&gt;<br>
+    如果你能看到这段内容，说明页面加载正常。<br>
+  &lt;/p&gt;<br>
+  &lt;p style="color: #9ca3af; font-size: 14px; margin-top: 20px;"&gt;<br>
+    当前时间：&lt;span id="time"&gt;&lt;/span&gt;<br>
+  &lt;/p&gt;<br>
+&lt;/div&gt;<br>
+<br>
+&lt;script&gt;<br>
+  document.getElementById('time').textContent = new Date().toLocaleString();<br>
+&lt;/script&gt;
+</body>
+</html>

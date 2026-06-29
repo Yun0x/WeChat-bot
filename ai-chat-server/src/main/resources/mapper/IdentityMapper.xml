@@ -1,0 +1,343 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.yuno.aichat.mapper.IdentityMapper">
+
+    <resultMap id="BotIdentityMap" type="com.yuno.aichat.entity.BotIdentity">
+        <id column="id" property="id"/>
+        <result column="identity_type" property="identityType"/>
+        <result column="identity_key" property="identityKey"/>
+        <result column="display_name" property="displayName"/>
+        <result column="alias_name" property="aliasName"/>
+        <result column="room_id" property="roomId"/>
+        <result column="room_name" property="roomName"/>
+        <result column="last_seen_wx_id" property="lastSeenWxId"/>
+        <result column="name_source" property="nameSource"/>
+        <result column="unresolved" property="unresolved"/>
+        <result column="observed_count" property="observedCount"/>
+        <result column="first_seen_time" property="firstSeenTime"/>
+        <result column="last_seen_time" property="lastSeenTime"/>
+        <result column="create_time" property="createTime"/>
+        <result column="update_time" property="updateTime"/>
+    </resultMap>
+
+    <select id="selectIdByIdentityKey" resultType="java.lang.Long">
+        SELECT id
+        FROM bot_identity
+        WHERE identity_key = #{identityKey}
+        LIMIT 1
+    </select>
+
+    <select id="selectByIdentityKey" resultMap="BotIdentityMap">
+        SELECT *
+        FROM bot_identity
+        WHERE identity_key = #{identityKey}
+        LIMIT 1
+    </select>
+
+    <select id="selectResolvedByRoomAndWxId" resultMap="BotIdentityMap">
+        SELECT *
+        FROM bot_identity
+        WHERE room_name = #{roomName}
+          AND last_seen_wx_id = #{wxId}
+          AND unresolved = 0
+        ORDER BY
+          CASE
+            WHEN name_source = 'manual_admin' THEN 1
+            WHEN name_source = 'self_command' THEN 2
+            WHEN name_source = 'room_alias' THEN 3
+            WHEN name_source = 'contact_name' THEN 4
+            ELSE 9
+          END,
+          last_seen_time DESC
+        LIMIT 1
+    </select>
+
+    <select id="selectByRoomAndDisplayName" resultMap="BotIdentityMap">
+        SELECT *
+        FROM bot_identity
+        WHERE room_name = #{roomName}
+          AND display_name = #{displayName}
+        ORDER BY last_seen_time DESC
+        LIMIT 1
+    </select>
+
+    <select id="selectLastKnownNameByWxId" resultType="java.lang.String">
+        SELECT display_name
+        FROM bot_identity
+        WHERE identity_type = #{identityType}
+          AND last_seen_wx_id = #{wxId}
+          AND unresolved = 0
+          AND display_name IS NOT NULL
+          AND TRIM(display_name) &lt;&gt; ''
+        ORDER BY last_seen_time DESC, id DESC
+        LIMIT 1
+    </select>
+
+    <select id="selectLastKnownNameByRoomAndWxId" resultType="java.lang.String">
+        SELECT display_name
+        FROM bot_identity
+        WHERE identity_type = 'ROOM_MEMBER'
+          AND room_name = #{roomName}
+          AND last_seen_wx_id = #{wxId}
+          AND unresolved = 0
+          AND display_name IS NOT NULL
+          AND TRIM(display_name) &lt;&gt; ''
+        ORDER BY last_seen_time DESC, id DESC
+        LIMIT 1
+    </select>
+
+    <insert id="insertIdentity" parameterType="com.yuno.aichat.entity.BotIdentity">
+        INSERT INTO bot_identity (
+            identity_type,
+            identity_key,
+            display_name,
+            alias_name,
+            room_id,
+            room_name,
+            last_seen_wx_id,
+            name_source,
+            unresolved,
+            observed_count,
+            first_seen_time,
+            last_seen_time,
+            create_time,
+            update_time
+        ) VALUES (
+            #{identityType},
+            #{identityKey},
+            #{displayName},
+            #{aliasName},
+            #{roomId},
+            #{roomName},
+            #{lastSeenWxId},
+            #{nameSource},
+            #{unresolved},
+            1,
+            NOW(),
+            NOW(),
+            NOW(),
+            NOW()
+        )
+    </insert>
+
+    <update id="updateIdentityObserved" parameterType="com.yuno.aichat.entity.BotIdentity">
+        UPDATE bot_identity
+        SET
+            alias_name = CASE
+                WHEN #{aliasName} IS NOT NULL AND #{aliasName} != '' THEN #{aliasName}
+                ELSE alias_name
+            END,
+            room_id = CASE
+                WHEN #{roomId} IS NOT NULL THEN #{roomId}
+                ELSE room_id
+            END,
+            room_name = CASE
+                WHEN #{roomName} IS NOT NULL AND #{roomName} != '' THEN #{roomName}
+                ELSE room_name
+            END,
+            last_seen_wx_id = CASE
+                WHEN #{lastSeenWxId} IS NOT NULL AND #{lastSeenWxId} != '' THEN #{lastSeenWxId}
+                ELSE last_seen_wx_id
+            END,
+            name_source = CASE
+                WHEN name_source = 'manual_admin' THEN name_source
+                WHEN #{nameSource} IS NOT NULL AND #{nameSource} != '' THEN #{nameSource}
+                ELSE name_source
+            END,
+            unresolved = CASE
+                WHEN unresolved = 1 AND #{unresolved} = 0 THEN 0
+                ELSE unresolved
+            END,
+            observed_count = observed_count + 1,
+            last_seen_time = NOW(),
+            update_time = NOW()
+        WHERE identity_key = #{identityKey}
+    </update>
+
+    <select id="selectBotIdentityId" resultType="java.lang.Long">
+        SELECT id
+        FROM bot_identity
+        WHERE identity_key = 'bot:self'
+        LIMIT 1
+    </select>
+
+    <insert id="insertBotIdentity">
+        INSERT INTO bot_identity (
+            identity_type,
+            identity_key,
+            display_name,
+            alias_name,
+            name_source,
+            unresolved,
+            observed_count,
+            first_seen_time,
+            last_seen_time,
+            create_time,
+            update_time
+        ) VALUES (
+            'BOT',
+            'bot:self',
+            '机器人',
+            '机器人',
+            'system',
+            0,
+            1,
+            NOW(),
+            NOW(),
+            NOW(),
+            NOW()
+        )
+    </insert>
+
+    <update id="updateBotIdentityObserved">
+        UPDATE bot_identity
+        SET display_name = '机器人',
+            alias_name = '机器人',
+            name_source = 'system',
+            unresolved = 0,
+            observed_count = observed_count + 1,
+            last_seen_time = NOW(),
+            update_time = NOW()
+        WHERE identity_key = 'bot:self'
+    </update>
+
+    <update id="updateIdentityManualResolved">
+        UPDATE bot_identity
+        SET identity_key = #{identityKey},
+            display_name = #{displayName},
+            name_source = #{nameSource},
+            unresolved = 0,
+            last_seen_time = NOW(),
+            update_time = NOW()
+        WHERE id = #{id}
+    </update>
+
+    <update id="updateIdentityResolvedByWxId">
+        UPDATE bot_identity
+        SET identity_key = CASE
+                WHEN #{identityKey} IS NOT NULL AND #{identityKey} != '' THEN #{identityKey}
+                ELSE identity_key
+            END,
+            display_name = #{displayName},
+            alias_name = CASE
+                WHEN #{aliasName} IS NOT NULL AND #{aliasName} != '' THEN #{aliasName}
+                ELSE alias_name
+            END,
+            name_source = #{nameSource},
+            unresolved = 0,
+            last_seen_time = NOW(),
+            update_time = NOW()
+        WHERE identity_type = #{identityType}
+          AND last_seen_wx_id = #{wxId}
+          AND unresolved = 1
+        <if test="roomName != null and roomName != ''">
+          AND room_name = #{roomName}
+        </if>
+    </update>
+
+    <update id="updateIdentityResolvedByWxIdNoKey">
+        UPDATE bot_identity
+        SET display_name = #{displayName},
+            alias_name = CASE
+                WHEN #{aliasName} IS NOT NULL AND #{aliasName} != '' THEN #{aliasName}
+                ELSE alias_name
+            END,
+            name_source = #{nameSource},
+            unresolved = 0,
+            last_seen_time = NOW(),
+            update_time = NOW()
+        WHERE identity_type = #{identityType}
+          AND last_seen_wx_id = #{wxId}
+          AND unresolved = 1
+        <if test="roomName != null and roomName != ''">
+          AND room_name = #{roomName}
+        </if>
+    </update>
+
+    <update id="updateFallbackMessagesByWxId">
+        UPDATE bot_message
+        SET sender_name = #{displayName},
+            sender_key = #{identityKey},
+            sender_identity_id = #{identityId},
+            sender_name_source = 'manual_admin'
+        WHERE chat_type = 'room'
+          AND room_name = #{roomName}
+          AND sender_wx_id_last_seen = #{wxId}
+          AND (sender_name LIKE '未知成员_%' OR sender_name IS NULL OR sender_name = '' OR sender_key IS NULL OR sender_key = '' OR sender_key LIKE '%:')
+    </update>
+
+    <update id="updateFallbackTriggerByWxId">
+        UPDATE bot_message
+        SET trigger_sender_name = #{displayName},
+            trigger_sender_key = #{identityKey}
+        WHERE chat_type = 'room'
+          AND room_name = #{roomName}
+          AND trigger_sender_wx_id = #{wxId}
+          AND (trigger_sender_name LIKE '未知成员_%' OR trigger_sender_name IS NULL OR trigger_sender_name = '')
+    </update>
+
+    <select id="roomDisplayNameUsedByOtherWxId" resultType="boolean">
+        SELECT COUNT(*) > 0
+        FROM bot_identity
+        WHERE identity_type = 'ROOM_MEMBER'
+          AND room_name = #{roomName}
+          AND display_name = #{displayName}
+          AND (last_seen_wx_id IS NULL OR last_seen_wx_id &lt;&gt; #{wxId})
+          AND unresolved = 0
+    </select>
+
+    <select id="listIdentityProfiles" resultType="java.util.HashMap">
+        SELECT id, identity_type, identity_key, display_name, alias_name, room_name,
+               last_seen_wx_id, name_source, unresolved, observed_count,
+               first_seen_time, last_seen_time, create_time, update_time
+        FROM bot_identity
+        WHERE 1 = 1
+        <if test="roomName != null and roomName != ''">
+            AND room_name = #{roomName}
+        </if>
+        <if test="unresolvedOnly != null and unresolvedOnly == true">
+            AND unresolved = 1
+        </if>
+        ORDER BY unresolved DESC, last_seen_time DESC, id DESC
+        LIMIT 500
+    </select>
+
+    <select id="findById" resultType="java.util.HashMap">
+        SELECT *
+        FROM bot_identity
+        WHERE id = #{id}
+    </select>
+
+    <insert id="insertAutoCreateRoomMember" parameterType="com.yuno.aichat.entity.BotIdentity">
+        INSERT INTO bot_identity (
+            identity_type,
+            identity_key,
+            display_name,
+            alias_name,
+            room_name,
+            last_seen_wx_id,
+            name_source,
+            unresolved,
+            observed_count,
+            first_seen_time,
+            last_seen_time,
+            create_time,
+            update_time
+        ) VALUES (
+            'ROOM_MEMBER',
+            #{identityKey},
+            #{displayName},
+            #{aliasName},
+            #{roomName},
+            #{lastSeenWxId},
+            'member_cache',
+            #{unresolved},
+            1,
+            NOW(),
+            NOW(),
+            NOW(),
+            NOW()
+        )
+    </insert>
+
+</mapper>

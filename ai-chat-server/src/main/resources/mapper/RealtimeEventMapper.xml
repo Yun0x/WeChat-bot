@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.yuno.aichat.mapper.RealtimeEventMapper">
+
+    <resultMap id="RealtimeEventMap" type="com.yuno.aichat.realtime.RealtimeEventDTO">
+        <id column="id" property="id"/>
+        <result column="trace_id" property="traceId"/>
+        <result column="event_type" property="eventType"/>
+        <result column="chat_type" property="chatType"/>
+        <result column="room_name" property="roomName"/>
+        <result column="contact_name" property="contactName"/>
+        <result column="sender_name" property="senderName"/>
+        <result column="direction" property="direction"/>
+        <result column="title" property="title"/>
+        <result column="summary" property="summary"/>
+        <result column="content_preview" property="contentPreview"/>
+        <result column="reply_preview" property="replyPreview"/>
+        <result column="need_reply" property="needReply"/>
+        <result column="reply_type" property="replyType"/>
+        <result column="reply_reason" property="replyReason"/>
+        <result column="command_name" property="commandName"/>
+        <result column="ai_called" property="aiCalled"/>
+        <result column="file_count" property="fileCount"/>
+        <result column="status" property="status"/>
+        <result column="create_time" property="createTime"/>
+    </resultMap>
+
+    <insert id="insert" parameterType="com.yuno.aichat.realtime.RealtimeEventDTO" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO bot_realtime_event (
+            trace_id, event_type, chat_type, room_name, contact_name, sender_name,
+            direction, title, summary, content_preview, reply_preview,
+            need_reply, reply_type, reply_reason, command_name, ai_called, file_count, status
+        ) VALUES (
+            #{traceId}, #{eventType}, #{chatType}, #{roomName}, #{contactName}, #{senderName},
+            #{direction}, #{title}, #{summary}, #{contentPreview}, #{replyPreview},
+            #{needReply}, #{replyType}, #{replyReason}, #{commandName}, #{aiCalled}, #{fileCount}, #{status}
+        )
+    </insert>
+
+    <select id="recent" resultMap="RealtimeEventMap">
+        SELECT * FROM (
+            SELECT * FROM bot_realtime_event ORDER BY id DESC LIMIT #{limit}
+        ) t ORDER BY id ASC
+    </select>
+
+    <select id="stats" resultType="java.util.HashMap">
+        SELECT
+            (SELECT COUNT(*) FROM bot_realtime_event WHERE event_type = 'INBOUND' AND create_time >= CURDATE()) AS todayInboundCount,
+            (SELECT COUNT(*) FROM bot_realtime_event WHERE event_type = 'OUTBOUND' AND create_time >= CURDATE()) AS todayReplyCount,
+            (SELECT COUNT(*) FROM bot_realtime_event WHERE event_type = 'COMMAND' AND create_time >= CURDATE()) AS todayCommandCount,
+            (SELECT COUNT(*) FROM bot_realtime_event WHERE event_type = 'ERROR' AND create_time >= CURDATE()) AS todayErrorCount,
+            (SELECT DATE_FORMAT(MAX(create_time), '%Y-%m-%d %H:%i:%s') FROM bot_realtime_event) AS lastEventTime
+    </select>
+
+    <select id="selectById" resultMap="RealtimeEventMap">
+        SELECT * FROM bot_realtime_event WHERE id = #{id}
+    </select>
+
+    <select id="selectByTraceId" resultMap="RealtimeEventMap">
+        SELECT * FROM bot_realtime_event WHERE trace_id = #{traceId} ORDER BY id ASC LIMIT 1
+    </select>
+
+    <delete id="deleteOld">
+        DELETE FROM bot_realtime_event WHERE create_time &lt; DATE_SUB(NOW(), INTERVAL #{days} DAY)
+    </delete>
+
+    <delete id="deleteExcess">
+        DELETE FROM bot_realtime_event
+        WHERE id NOT IN (
+            SELECT id FROM (
+                SELECT id FROM bot_realtime_event ORDER BY id DESC LIMIT #{keepCount}
+            ) keep_ids
+        )
+    </delete>
+
+</mapper>

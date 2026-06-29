@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<tests>
+    <test id="1">
+        <name>Sample Test</name>
+        <description>This is a short test entry.</description>
+        <status>pass</status>
+    </test>
+</tests>
